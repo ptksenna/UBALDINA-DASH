@@ -1107,7 +1107,7 @@ window.LIVE = (() => {
   // presente que não está na tabela: ajuda o PTK conforme o valor
   const porValor = c => c >= 99 ? { ef: 'rdano', v: 30 } : c >= 30 ? { ef: 'barra', v: 0 } : c >= 5 ? { ef: 'rdano', v: 8 } : { ef: 'cura', v: 4 };
   const RIVAIS = ['c2', 'c3', 'c4'], FUNDOS = ['bar', 'rua', 'muro', 'praca'];
-  let fase = 0, feedEl, apoio = {}, rq = [];
+  let fase = 0, feedEl, apoio = {}, rq = [], curt = 0;
 
   const clamp = v => Math.max(0, Math.min(100, v));
   function feed(t, cls) {
@@ -1159,13 +1159,13 @@ window.LIVE = (() => {
         const nome = String(d.giftName || ''), t = TAB.find(x => x.nomes.some(n => n.toLowerCase() === nome.toLowerCase()));
         const e = t || porValor(d.diamondCount || 1), n = Math.min(10, d.repeatCount || 1);
         for (let i = 0; i < n; i++) efeito(e, i === 0 ? u : null, t ? t.rot : nome || 'presente');
-      } else if (m.event === 'follow') feed(`${u} seguiu! valeu!`, 'fol');
+      } else if (m.event === 'like') { const k = Math.min(5, Math.ceil((d.likeCount || 1) / 10)); efeito({ ef: 'cura', v: k }, null) } else if (m.event === 'follow') feed(`${u} seguiu! valeu!`, 'fol');
     };
   }
 
   // teclas de teste: 1 a 8 = cada linha da tabela
   addEventListener('keydown', e => {
-    const n = +e.key; if (n >= 1 && n <= TAB.length) { efeito(TAB[n - 1], 'teste', TAB[n - 1].rot) }
+    const n = +e.key; if (n >= 1 && n <= TAB.length) { efeito(TAB[n - 1], 'presente', TAB[n - 1].rot) } else if (e.key === '9') { efeito({ ef: 'cura', v: 2 }, null) ; curt++; if (curt % 5 === 1) feed('curtidas da galera: +vida pro PTK', 'bom') }
   });
 
   function luta() {
@@ -1193,7 +1193,7 @@ window.LIVE = (() => {
   }, 250);
   addEventListener('load', () => {
     feedEl = document.getElementById('lv-feed');
-    document.getElementById('lv-leg').innerHTML = TAB.map((t, i) => `<span class="${['cura', 'rdano', 'barra'].includes(t.ef) ? 'bom' : 'mau'}"><i>${esc(t.rot)}</i> ${esc(t.txt)}</span>`).join('');
+    document.getElementById('lv-leg').innerHTML = '<span class="bom"><i>Curtidas</i> dão vida ao PTK</span>' + TAB.map((t, i) => `<span class="${['cura', 'rdano', 'barra'].includes(t.ef) ? 'bom' : 'mau'}"><i>${esc(t.rot)}</i> ${esc(t.txt)}</span>`).join('');
     setTimeout(() => { luta(); conectar() }, 400);
     const unlock = () => { try { ac() } catch (e) {} }; addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
   });
