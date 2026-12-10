@@ -5,7 +5,7 @@ try{var c=JSON.parse(localStorage.getItem('ub-conta')||'null'),u=c&&c.uid,k=u&&(
 location.replace('../?cz=1')})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LIVE · Ubaldina Fighter</title>
+<title>Ubaldina Fighter</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -327,7 +327,7 @@ const MOVES={
   dash:{spr:'lowkick',start:6,act:22,rec:16,dmg:12,reach:150,y0:110,y1:0,stun:20,push:5,lvl:'l',dash:1,kd:1},
   tk:{spr:'highkick',start:7,act:36,rec:12,dmg:6,reach:150,y0:250,y1:120,stun:18,push:3,lvl:'h',spin:1}
 };
-const nameOf=i=>{const f=F[i];return CHARS[f.c].name+(f.alt?' SOMBRA':'')+(f.def<1?' CHEFÃO':'')};
+const nameOf=i=>{const f=F[i];return CHARS[f.c].name+(f.alt?' SOMBRA':'')+(f.def<1&&!window.LIVE?' CHEFÃO':'')};
 function mkF(i){return{i,c:i?SEL.c:SEL.p,alt:i===1&&SEL.c===SEL.p,x:i?680:280,y:GROUND,vx:0,vy:0,face:i?-1:1,hp:100,shown:100,state:'idle',t:0,mv:null,hitDone:false,stun:0,crouch:false,ground:true,wins:0,flash:0,proj:null,sm:0,def:i===1&&SEL.boss?0.6:1,ai:{t:0,act:null,hold:0}}}
 let F=[mkF(0),mkF(1)];
 const G={fx:{haze:0,smoke:0,flood:0},says:[],cb:null,mode:'menu',round:1,timer:99,tf:0,banner:'',bt:0,hitstop:0,shake:0,dif:1,parts:[],over:false,paused:false,sf:0,white:0,birds:[],cut:null};
@@ -614,7 +614,7 @@ function startSuper(f){const d=F[1-f.i],S=SUPS[CHARS[f.c].id];f.sm=0;f.state='su
 function superLock(a,d){a.sup.lock=true;a.sup.blk=isBlocking(d,'m');if(!a.sup.blk){d.state='shit';d.t=0;d.stun=999;d.vx=0;d.crouch=false;d.mv=null;d.rot=0;d.lift=0;if(d.proj)d.proj=null}}
 function superHit(a,d,dmg,px,py,big,nAdd){if(d.state==='ko')return;a.sup.n+=nAdd||1;
   if(a.sup.blk){d.hp=Math.max(1,d.hp-dmg*0.15);d.state='block';d.t=0;d.stun=8;d.vx=-d.face*0.6;spark(px,py,'#bfe3ff',5);if(a.sup.n%2)sfx('block');return}
-  d.hp=Math.max(0,d.hp-dmg*(d.def||1));d.flash=4;spark(px,py,big?'#ffcf3a':'#fff3c0',big?16:8);G.shake=Math.max(G.shake,big?10:4);G.hitstop=big?6:1;sfx(big?'heavy':'hit');
+  d.hp=Math.max(0,d.hp-dmg*(window.LIVE?1.15:(d.def||1)));d.flash=4;spark(px,py,big?'#ffcf3a':'#fff3c0',big?16:8);G.shake=Math.max(G.shake,big?10:4);G.hitstop=big?6:1;sfx(big?'heavy':'hit');
   G.cb={i:a.i,n:a.sup.n,t:80,sup:1};
   if(d.hp<=0){d.state='ko';d.t=0;d.vx=-d.face*6;d.vy=-9;d.ground=false;G.hitstop=16;G.shake=14;sfx('ko');endSuper(a,false);endRound(a);return}
   if(d.state!=='shit'){d.state='shit';d.t=0;d.stun=999}}
@@ -770,7 +770,7 @@ function drawSmBars(){for(const i of [0,1]){const f=F[i],w=170,h=12,x=i===0?W/2-
 /* ---------- rounds ---------- */
 function resetRound(){const w=[F[0].wins,F[1].wins],sm=[F[0].sm||0,F[1].sm||0];F=[mkF(0),mkF(1)];F[0].wins=w[0];F[1].wins=w[1];F[0].sm=sm[0];F[1].sm=sm[1];G.sf=0;G.white=0;G.birds=[];G.cut=null;G.fx={haze:0,smoke:0,flood:0};G.ex=[];G.gfox=null;F[0].isP=true;if(NET.role)F[1].isP=true;G.timer=99;G.parts=[];G.says=[];G.cb=null;G.bus=null;G.banner='ROUND '+G.round;G.bt=100;G.mode='intro';G.over=false;sfx('bell')}
 function endRound(winner){if(G.over)return;G.over=true;if(winner)winner.wins++;G.mode='ko';G.bt=170;G.banner=winner?'K.O.':'EMPATE'}
-function afterKo(){const w=F[0].wins>=2?0:F[1].wins>=2?1:-1;
+function afterKo(){const need=window.LIVE?1:2,w=F[0].wins>=need?0:F[1].wins>=need?1:-1;
   if(w>=0&&NET.role){onlineOver(w);return}
   if(w>=0){G.mode='done';const p=F[w];p.state='win';$('ovey').textContent=nameOf(w)+(w===0?' venceu':' venceu você');const last=ARC.idx>=ARC.list.length-1,champ=w===0&&last;
     $('ovt').textContent=champ?'CAMPEÃO!':w===0?'VITÓRIA!':'DERROTA';if(champ)$('ovey').textContent=nameOf(0)+(ED==='tri'?' é o campeão dos Tricolores Sem Pai':ED==='caze'?' é o campeão da Roda de Bobo':' é o campeão da Ubaldina');$('over').classList.toggle('lose',w!==0);
@@ -798,8 +798,8 @@ function tick(){if(NET.role==='guest'){if(G.mode!=='menu')netSendIn();return}G.t
   if(window.LIVE)G.timer=99;else if(G.tf%60===0&&--G.timer<=0){timeUp();return}
   const p=F[0],c=F[1];
   const inp={left:KEY.left,right:KEY.right,up:KEY.up,down:KEY.down};const pr={...PRESS};for(const k in PRESS)delete PRESS[k];
-  if(window.LIVE){const L0=LIVE.inp(0);control(p,L0[0],L0[1])}else{dirLog(p,inp);control(p,inp,pr)}
-  const [ci,cp]=window.LIVE?LIVE.inp(1):(NET.role==='host'?netIn():cpu(c));if(NET.role==='host')dirLog(c,ci);control(c,ci,cp);
+  dirLog(p,inp);control(p,inp,pr);
+  const [ci,cp]=window.LIVE?LIVE.rival(c):(NET.role==='host'?netIn():cpu(c));if(NET.role==='host')dirLog(c,ci);control(c,ci,cp);
   step(p);step(c);separate();stepProj(p);stepProj(c);stepBus();stepWom(p);stepWom(c);fxDecay();
 }
 function sprFor(f){
@@ -1088,89 +1088,116 @@ $('onBack').onclick=()=>{netClose();buildSel();show('sel')};
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}))}catch(e){}
 $('askYes').onclick=()=>lobbyAnswer(true);$('askNo').onclick=()=>lobbyAnswer(false);
 addEventListener('load',()=>{if(!$('menu').hidden)scanStart()});
-/* ===== MODO LIVE (TikTok) — presentes viram golpes ===== */
+/* ===== MODO LIVE (TikTok): o PTK joga contra a máquina e os presentes ajudam ou atrapalham ===== */
 window.LIVE = (() => {
   const P = new URLSearchParams(location.search);
-  // tabela de presentes por valor em moedas (diamondCount)
-  const acao = c => c >= 99 ? 'su' : c >= 30 ? 'sp' : c >= 5 ? (Math.random() < .5 ? 'hp' : 'hk') : (Math.random() < .5 ? 'lp' : 'lk');
-  const NOME = { lp: 'SOCO', lk: 'CHUTE', hp: 'SOCO FORTE', hk: 'CHUTE FORTE', sp: 'PODER', su: 'ESPECIAL' };
-  const q = [[], []], times = {}, top = [{}, {}];
-  let feedEl, tab, cnt = [0, 0], idx = 0;
-  const lado = u => { if (!(u in times)) { times[u] = cnt[0] <= cnt[1] ? 0 : 1; cnt[times[u]]++ } return times[u] };
+  // ---- TABELA DE PRESENTES (dá pra editar: nome do presente no TikTok -> efeito) ----
+  // efeitos: cura (vida do PTK), dano (vida do PTK), rdano (vida do rival), rcura (vida do rival),
+  //          barra (enche o especial do PTK), rpoder (rival solta poder), rsuper (rival solta ESPECIAL)
+  const TAB = [
+    { nomes: ['TikTok'],            ef: 'cura',   v: 6,  rot: 'TikTok',     txt: 'cura o PTK' },
+    { nomes: ['Rose', 'Rosa'],      ef: 'dano',   v: 4,  rot: 'Rosa',       txt: 'tira vida do PTK' },
+    { nomes: ['Heart Me'],          ef: 'rdano',  v: 8,  rot: 'Heart Me',   txt: 'soco no rival' },
+    { nomes: ['Finger Heart'],      ef: 'rpoder', v: 0,  rot: 'Finger Heart', txt: 'rival solta poder' },
+    { nomes: ['Doughnut', 'Donut'], ef: 'barra',  v: 0,  rot: 'Rosquinha',  txt: 'especial do PTK cheio' },
+    { nomes: ['Perfume'],           ef: 'rcura',  v: 25, rot: 'Perfume',    txt: 'cura o rival' },
+    { nomes: ['Hand Hearts'],       ef: 'rdano',  v: 30, rot: 'Hand Hearts', txt: 'golpe forte no rival' },
+    { nomes: ['Sunglasses'],        ef: 'rsuper', v: 0,  rot: 'Óculos',     txt: 'rival manda ESPECIAL' },
+  ];
+  // presente que não está na tabela: ajuda o PTK conforme o valor
+  const porValor = c => c >= 99 ? { ef: 'rdano', v: 30 } : c >= 30 ? { ef: 'barra', v: 0 } : c >= 5 ? { ef: 'rdano', v: 8 } : { ef: 'cura', v: 4 };
+  const RIVAIS = ['c2', 'c3', 'c4'], FUNDOS = ['bar', 'rua', 'muro', 'praca'];
+  let fase = 0, feedEl, apoio = {}, rq = [];
 
-  function golpe(team, k, nome, quem) {
-    if (G.mode !== 'fight' && G.mode !== 'intro') return;
-    q[team].push(k);
-    if (k === 'su') F[team].sm = 100;
-    if (quem) { top[team][quem] = (top[team][quem] || 0) + ({ lp: 1, lk: 1, hp: 5, hk: 5, sp: 30, su: 99 }[k]); feed(`${quem} → ${NOME[k]} pro ${team ? CHARS[SEL.c].name : 'PTK SENNA'}`, team) }
-    placar();
-  }
-  function feed(t, team) {
-    const d = document.createElement('div'); d.className = 'lv-f t' + team; d.textContent = t;
+  const clamp = v => Math.max(0, Math.min(100, v));
+  function feed(t, cls) {
+    const d = document.createElement('div'); d.className = 'lv-f ' + (cls || ''); d.textContent = t;
     feedEl.prepend(d); while (feedEl.children.length > 5) feedEl.lastChild.remove();
   }
-  function placar() {
-    const best = i => Object.entries(top[i]).sort((a, b) => b[1] - a[1])[0];
-    for (const i of [0, 1]) { const b = best(i); tab[i].textContent = b ? '★ ' + b[0] : '' }
+  function efeito(e, quem, rot) {
+    if (G.mode !== 'fight') return false;
+    const p = F[0], r = F[1];
+    if (e.ef === 'cura') { p.hp = clamp(p.hp + e.v); spark(p.x, p.y - 160, '#3dff8e', 14); say(p, '+' + e.v + ' VIDA') }
+    else if (e.ef === 'dano') { if (p.hp - e.v <= 0) e = { ...e, v: Math.max(0, p.hp - 1) }; p.hp = clamp(p.hp - e.v); p.flash = 6; spark(p.x, p.y - 160, '#ff4d4d', 14); sfx('heavy') }
+    else if (e.ef === 'rdano') { r.hp = clamp(r.hp - e.v); r.flash = 8; G.shake = 8; spark(r.x, r.y - 160, '#ffcf3a', 18); sfx('heavy'); if (r.hp <= 0) { r.state = 'ko'; endRound(p) } }
+    else if (e.ef === 'rcura') { r.hp = clamp(r.hp + e.v); spark(r.x, r.y - 160, '#3dff8e', 14); say(r, '+' + e.v + ' VIDA') }
+    else if (e.ef === 'barra') { p.sm = 100; spark(p.x, p.y - 160, '#ffd84a', 20); say(p, 'ESPECIAL CHEIO!') }
+    else if (e.ef === 'rpoder' || e.ef === 'rsuper') rq.push(e.ef);
+    const bom = ['cura', 'rdano', 'barra'].includes(e.ef);
+    if (quem) { if (bom) apoio[quem] = (apoio[quem] || 0) + 1; feed(`${quem} mandou ${rot}: ${txtDe(e)}`, bom ? 'bom' : 'mau'); top() }
+    return true;
   }
-  // entrada para o motor: anda até o rival e solta o golpe da fila
-  function inp(i) {
-    const f = F[i], o = F[1 - i], dirs = { left: 0, right: 0, up: 0, down: 0 }, pr = {};
-    if (!q[i].length || G.mode !== 'fight') return [dirs, pr];
-    const dist = Math.abs(o.x - f.x), k = q[i][0];
-    const longe = k === 'sp' || k === 'su' ? 520 : 150;
-    if (dist > longe) { dirs[o.x > f.x ? 'right' : 'left'] = 1; return [dirs, pr] }
-    if (canAct(f) && f.ground) {
-      q[i].shift();
-      if (k === 'sp') { startMove(f, 'sp') || (pr.hp = 1) } else pr[k] = 1;
+  const txtDe = e => ({ cura: 'cura o PTK', dano: 'tira vida do PTK', rdano: 'golpe no rival', rcura: 'cura o rival', barra: 'especial cheio', rpoder: 'rival solta poder', rsuper: 'rival manda ESPECIAL' })[e.ef];
+  function top() {
+    const t = Object.entries(apoio).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    document.getElementById('lv-top').innerHTML = t.length ? '<b>Maiores ajudantes</b>' + t.map((x, i) => `<div>${i + 1}. ${esc(x[0])}</div>`).join('') : '';
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // entrada do rival: máquina no fácil + poderes que a galera manda
+  function rival(c) {
+    if (rq.length && G.mode === 'fight' && canAct(c) && c.ground) {
+      const k = rq.shift();
+      if (k === 'rsuper') { c.sm = 100; if (canSuper(c)) startSuper(c); else rq.unshift(k) }
+      else if (!startMove(c, 'sp')) rq.unshift(k);
+      return [{ left: 0, right: 0, up: 0, down: 0 }, {}];
     }
-    return [dirs, pr];
+    return cpu(c);
   }
-  // TikFinity (WebSocket local) — eventos de presente, comentário, like e follow
+
   function conectar() {
     const url = P.get('ws') || 'ws://localhost:21213/';
-    let ws; try { ws = new WebSocket(url) } catch (e) { return setTimeout(conectar, 4000) }
     const st = document.getElementById('lv-st');
-    ws.onopen = () => { st.textContent = 'conectado'; st.className = 'ok' };
+    let ws; try { ws = new WebSocket(url) } catch (e) { return setTimeout(conectar, 4000) }
+    ws.onopen = () => { st.textContent = 'TikFinity conectado'; st.className = 'ok' };
     ws.onclose = () => { st.textContent = 'sem conexão com o TikFinity'; st.className = ''; setTimeout(conectar, 4000) };
-    ws.onmessage = e => {
-      let m; try { m = JSON.parse(e.data) } catch (_) { return }
-      const ev = m.event, d = m.data || {}, u = d.nickname || d.uniqueId || 'alguém';
-      if (ev === 'chat') { const c = String(d.comment || '').trim(); if (c === '1' || c === '2') { const t = +c - 1; if (times[u] !== t) { if (u in times) cnt[times[u]]--; times[u] = t; cnt[t]++; feed(`${u} entrou no time ${t ? CHARS[SEL.c].name : 'PTK SENNA'}`, t) } } }
-      else if (ev === 'gift') {
-        if (d.giftType === 1 && !d.repeatEnd) return; // espera terminar a sequência
-        const n = Math.min(10, d.repeatCount || 1), team = lado(u), c = d.diamondCount || 1;
-        for (let j = 0; j < n; j++) golpe(team, acao(c), '', j === 0 ? u : null);
-      }
-      else if (ev === 'follow') { feed(`${u} seguiu! valeu!`, 2) }
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data) } catch (_) { return }
+      const d = m.data || {}, u = d.nickname || d.uniqueId || 'alguém';
+      if (m.event === 'gift') {
+        if (d.giftType === 1 && !d.repeatEnd) return;
+        const nome = String(d.giftName || ''), t = TAB.find(x => x.nomes.some(n => n.toLowerCase() === nome.toLowerCase()));
+        const e = t || porValor(d.diamondCount || 1), n = Math.min(10, d.repeatCount || 1);
+        for (let i = 0; i < n; i++) efeito(e, i === 0 ? u : null, t ? t.rot : nome || 'presente');
+      } else if (m.event === 'follow') feed(`${u} seguiu! valeu!`, 'fol');
     };
   }
-  // teclado de teste: Q W E R (PTK) · U I O P (BODINHO)
+
+  // teclas de teste: 1 a 8 = cada linha da tabela
   addEventListener('keydown', e => {
-    const m = { KeyQ: [0, 'lp'], KeyW: [0, 'hp'], KeyE: [0, 'sp'], KeyR: [0, 'su'], KeyU: [1, 'lk'], KeyI: [1, 'hk'], KeyO: [1, 'sp'], KeyP: [1, 'su'] }[e.code];
-    if (m) { e.preventDefault(); e.stopImmediatePropagation(); golpe(m[0], m[1], '', 'teste') }
-  }, true);
-  // partidas em sequência, sem menu
-  const RIVAIS = ['c2', 'c3', 'c4'], FUNDOS = ['bar', 'rua', 'muro', 'praca'];
-  function nova() {
+    const n = +e.key; if (n >= 1 && n <= TAB.length) { efeito(TAB[n - 1], 'teste', TAB[n - 1].rot) }
+  });
+
+  function luta() {
     try { ED = 'ubf' } catch (e) {}
-    SEL.p = CI('c1'); SEL.c = CI(RIVAIS[idx % RIVAIS.length]); SEL.s = SI(FUNDOS[idx % FUNDOS.length]); SEL.boss = false; SEL.mode = 'live'; idx++;
-    q[0] = []; q[1] = []; top[0] = {}; top[1] = {}; placar();
-    document.getElementById('lv-n2').textContent = CHARS[SEL.c].name;
+    try { G.dif = 0 } catch (e) {}
+    SEL.p = CI('c1'); SEL.c = CI(RIVAIS[fase]); SEL.s = SI(FUNDOS[fase % FUNDOS.length]); SEL.boss = false; SEL.mode = 'live';
+    rq = [];
+    document.getElementById('lv-fase').textContent = `LUTA ${fase + 1} DE ${RIVAIS.length} · contra ${CHARS[SEL.c].name}`;
     startMatch();
   }
-  let fimEm = 0;
+  let fimEm = 0, msg = null;
   setInterval(() => {
     G.timer = 99;
     for (const id of ['over', 'menu', 'sel', 'stg', 'vs']) { const el = document.getElementById(id); if (el) el.hidden = true }
-    if (G.mode === 'done') { if (!fimEm) fimEm = Date.now(); if (Date.now() - fimEm > 7000) { fimEm = 0; nova() } } else fimEm = 0;
+    for (const f of F || []) if (f && f.def === 1) f.def = 0.5; // dano menor: luta dura mais
+    if (G.mode === 'done') {
+      if (!fimEm) {
+        fimEm = Date.now();
+        if (F[0].wins >= 1) { fase++; if (fase >= RIVAIS.length) { fase = 0; msg = 'ZEROU O JOGO!' } else msg = 'PRÓXIMA LUTA!' }
+        else { fase = 0; msg = 'PERDEU! VOLTA PRO INÍCIO' }
+        const b = document.getElementById('lv-msg'); b.textContent = msg; b.hidden = false;
+      }
+      if (Date.now() - fimEm > 6000) { fimEm = 0; document.getElementById('lv-msg').hidden = true; luta() }
+    }
   }, 250);
   addEventListener('load', () => {
-    feedEl = document.getElementById('lv-feed'); tab = [document.getElementById('lv-t0'), document.getElementById('lv-t1')];
-    setTimeout(() => { nova(); conectar() }, 400);
+    feedEl = document.getElementById('lv-feed');
+    document.getElementById('lv-leg').innerHTML = TAB.map((t, i) => `<span class="${['cura', 'rdano', 'barra'].includes(t.ef) ? 'bom' : 'mau'}"><i>${esc(t.rot)}</i> ${esc(t.txt)}</span>`).join('');
+    setTimeout(() => { luta(); conectar() }, 400);
     const unlock = () => { try { ac() } catch (e) {} }; addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
   });
-  return { inp };
+  return { rival };
 })();
 
 requestAnimationFrame(loop);
@@ -1179,25 +1206,25 @@ window.__UF={LOBBY,SCAN,get F(){return F},G,NET,SEL,crowdSetup,MUS,TRK,startMove
 </script>
 <style>
 #lv{position:fixed;inset:0;pointer-events:none;z-index:50;font:700 15px Inter,system-ui,sans-serif;color:#fff}
-#lv .bar{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(0,0,0,.72);border:2px solid #3dff8e;border-radius:14px;padding:6px 16px;text-align:center;white-space:nowrap}
-#lv .bar b{color:#3dff8e}
-#lv .leg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw}
-#lv .leg span{background:rgba(0,0,0,.72);border-radius:10px;padding:4px 10px;font-size:13px}
-#lv .leg i{font-style:normal;color:#ffd84a}
-#lv-feed{position:absolute;right:10px;top:160px;display:grid;gap:4px;max-width:44vw}
-.lv-f{background:rgba(0,0,0,.72);border-left:4px solid #3dff8e;border-radius:8px;padding:4px 10px;font-size:13px;animation:lvin .3s ease}
-.lv-f.t1{border-color:#ff5c5c}.lv-f.t2{border-color:#ffd84a}
+#lv-fase{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(0,0,0,.75);border:2px solid #3dff8e;border-radius:14px;padding:6px 16px;white-space:nowrap}
+#lv-leg{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:96vw}
+#lv-leg span{background:rgba(0,0,0,.75);border-radius:9px;padding:3px 9px;font-size:12px;border-left:4px solid #3dff8e}
+#lv-leg span.mau{border-color:#ff4d4d}#lv-leg i{font-style:normal;color:#ffd84a}
+#lv-feed{position:absolute;right:10px;top:160px;display:grid;gap:4px;max-width:46vw}
+.lv-f{background:rgba(0,0,0,.75);border-left:4px solid #3dff8e;border-radius:8px;padding:4px 10px;font-size:13px;animation:lvin .3s ease}
+.lv-f.mau{border-color:#ff4d4d}.lv-f.fol{border-color:#ffd84a}
 @keyframes lvin{from{transform:translateX(30px);opacity:0}}
-#lv .tm{position:absolute;top:122px;font-size:13px;background:rgba(0,0,0,.72);border-radius:10px;padding:4px 10px}
-#lv-t0{left:14px;color:#3dff8e}#lv-t1{right:130px;color:#ff8a8a}
-#lv-st{position:absolute;left:10px;bottom:46px;font-size:11px;background:rgba(160,0,0,.8);border-radius:8px;padding:2px 8px}
-#lv-st.ok{background:rgba(0,120,60,.8)}
+#lv-top{position:absolute;left:10px;top:160px;font-size:13px;background:rgba(0,0,0,.75);border-radius:10px;padding:6px 10px;line-height:1.5}
+#lv-top:empty{display:none}#lv-top b{color:#3dff8e}
+#lv-msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:900 54px Inter,system-ui,sans-serif;color:#ffd84a;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.8);white-space:nowrap}
+#lv-st{position:absolute;left:10px;bottom:62px;font-size:11px;background:rgba(160,0,0,.85);border-radius:8px;padding:2px 8px}
+#lv-st.ok{background:rgba(0,120,60,.85)}
 </style>
 <div id="lv">
- <div class="bar">LIVE INTERATIVA · comenta <b>1</b> = PTK SENNA · <b>2</b> = <span id="lv-n2">BODINHO</span></div>
- <div class="tm" id="lv-t0"></div><div class="tm" id="lv-t1"></div>
- <div id="lv-feed"></div>
- <div class="leg"><span>Presente de 1 moeda <i>= soco/chute</i></span><span>5+ <i>= golpe forte</i></span><span>30+ <i>= poder</i></span><span>99+ <i>= ESPECIAL</i></span></div>
+ <div id="lv-fase">LUTA 1</div>
+ <div id="lv-top"></div><div id="lv-feed"></div>
+ <div id="lv-msg" hidden></div>
+ <div id="lv-leg"></div>
  <div id="lv-st">sem conexão com o TikFinity</div>
 </div>
 
