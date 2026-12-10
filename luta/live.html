@@ -1192,7 +1192,7 @@ window.LIVE = (() => {
     }
   }, 250);
   addEventListener('load', () => {
-    feedEl = document.getElementById('lv-feed');
+    feedEl = document.getElementById('lv-feed'); if (P.has('limpo')) document.getElementById('lv-leg').style.display = 'none';
     document.getElementById('lv-leg').innerHTML = '<span class="bom"><i>Curtidas</i> dão vida ao PTK</span>' + TAB.map((t, i) => `<span class="${['cura', 'rdano', 'barra'].includes(t.ef) ? 'bom' : 'mau'}"><i>${esc(t.rot)}</i> ${esc(t.txt)}</span>`).join('');
     setTimeout(() => { luta(); conectar() }, 400);
     const unlock = () => { try { ac() } catch (e) {} }; addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
