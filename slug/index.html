@@ -152,15 +152,16 @@ function muzzle(){const n=pose(),b=sprBox(n),f=FR[S.wp];
  if(K.up&&!S.crouch)return{x:S.x+S.dir*b.w*.06,y:S.y-b.h-4,dx:0,dy:-1};
  if(K.down&&S.air)return{x:S.x,y:S.y+4,dx:0,dy:1};
  const top=S.y-b.h;return{x:S.x+S.dir*(b.w-b.fx)*.92,y:top+b.h*(S.crouch?f.cy:f.my),dx:S.dir,dy:0}}
-function nearFront(){for(const e of S.en){if(e.st==='dead')continue;const dx=(e.x-S.x)*S.dir;if(dx>-10&&dx<80&&Math.abs(e.y-S.y)<90)return e}return null}
+function nearFront(){for(const e of S.en){if(e.st==='dead')continue;const dx=(e.x-S.x)*S.dir;if(dx>-10&&dx<60&&Math.abs(e.y-S.y)<90)return e}return null}
 function fire(){
- const e=nearFront();
- if(e&&!K.up&&S.wp!=='f'){S.knifeT=.28;S.cd=.3;hurtE(e,3,S.dir);sfx('hit');return}
- if(S.boss&&bossOn()&&!K.up&&S.wp!=='f'){const d=(S.boss.x-S.x)*S.dir;if(d>-20&&d<120){S.knifeT=.28;S.cd=.32;hurtB(2);sfx('hit');S.fx.push({k:'blood',x:S.x+S.dir*50,y:S.y-80,t:0});return}}
+ const e=(P1.fire&&S.wp!=='h')?nearFront():null;
+ if(e&&!K.up&&S.wp!=='f'){S.knifeT=.22;S.cd=.18;hurtE(e,3,S.dir);sfx('hit');return}
+ if(S.boss&&bossOn()&&!K.up&&S.wp==='p'&&P1.fire){const d=(S.boss.x-S.x)*S.dir;if(d>-20&&d<120){S.knifeT=.28;S.cd=.32;hurtB(2);sfx('hit');S.fx.push({k:'blood',x:S.x+S.dir*50,y:S.y-80,t:0});return}}
  const m=muzzle();
  if(S.wp==='f'){S.flameT=.5;S.cd=WP.f.rate;S.shootT=.5;sfx('boom');use(1);return}
  const sp=S.wp==='h'?(Math.random()-.5)*.12:0,v=S.wp==='h'?1250:950;
  const dx=m.dx||sp,dy=m.dy||sp,n=Math.hypot(dx,dy);
+ const pb=S.wp==='h'&&!K.up?nearFront():null;if(pb){hurtE(pb,1,S.dir);S.fx.push({k:'blood',x:pb.x,y:m.y,t:0})}else
  S.bul.push({x:m.x,y:m.y,vx:dx/n*v,vy:dy/n*v,h:S.wp==='h',t:0});
  S.fx.push({k:'flash',x:m.x,y:m.y,dx:m.dx,dy:m.dy,t:0,big:S.wp==='h'});
  S.cd=WP[S.wp].rate;S.shootT=.16;sfx(S.wp==='h'?'hshot':'shot');if(S.wp==='h')use(1)}
@@ -273,7 +274,7 @@ function step(dt){tt+=dt;if(Math.floor(tt*4)!==Math.floor((tt-dt)*4))musSync();
  if(P1.jump&&!p.air){p.vy=-640;p.air=1}
  p.cd-=dt;p.shootT-=dt;p.throwT-=dt;p.knifeT-=dt;
  if(p.wp==='f'){if(P1.fire&&p.cd<=0&&p.flameT<=0)fire()}
- else if((p.wp==='h'?K.fire:P1.fire)&&p.cd<=0)fire();
+ else if(p.wp==='h'?(P1.fire||(K.fire&&p.cd<=0)):(P1.fire&&p.cd<=.1))fire();
  if(P1.bomb)bomb();
  if(Math.abs(p.vx)>1)p.walkT+=dt;
  physics(dt);
