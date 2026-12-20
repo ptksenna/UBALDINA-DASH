@@ -377,6 +377,41 @@ const KMAP={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'u
 addEventListener('keydown',e=>{if(!$('ask').hidden){if(e.code==='KeyS'||e.code==='Enter'){e.preventDefault();lobbyAnswer(true)}else if(e.code==='KeyN'||e.code==='Escape'){e.preventDefault();lobbyAnswer(false)}return}if(!$('sel').hidden&&!e.repeat){const d={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[e.code];if(d){e.preventDefault();const r=RO(),pos=(r.indexOf(SEL.p)+d+r.length)%r.length;SEL.p=r[pos];buildSel();$('chars').children[pos].focus();return}}if(e.code==='KeyP'||e.code==='Escape'){togglePause();return}if(e.code==='KeyM'){musToggle();return}const k=KMAP[e.code];if(!k)return;e.preventDefault();if(!KEY[k])PRESS[k]=1;KEY[k]=1});
 addEventListener('keyup',e=>{const k=KMAP[e.code];if(k)KEY[k]=0});
 addEventListener('blur',()=>{for(const k in KEY)KEY[k]=0;if(NET.role==='guest')netSendIn();if(G.mode==='fight'&&!G.paused)togglePause()});
+
+/* ---------- controle USB (gamepad) ---------- */
+{const GP={dir:{left:0,right:0,up:0,down:0},btn:{lp:0,hp:0,lk:0,hk:0},prev:[],nav:{},seen:''};
+ const vis=el=>el&&el.offsetParent!==null&&!el.disabled;
+ const focusables=()=>[...document.querySelectorAll('button,[tabindex="0"],a[href]')].filter(vis);
+ function moveFocus(d){const L=focusables();if(!L.length)return;let i=L.indexOf(document.activeElement);i=i<0?0:(i+d+L.length)%L.length;L[i].focus()}
+ function key(code){dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true}))}
+ function toastGp(t){let el=document.getElementById('gpToast');if(!el){el=document.createElement('div');el.id='gpToast';el.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#000c;color:#39ff14;border:1px solid #39ff14;padding:8px 14px;border-radius:10px;font:600 14px system-ui;z-index:9999;pointer-events:none';document.body.appendChild(el)}el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,2600)}
+ addEventListener('gamepadconnected',e=>toastGp('🎮 Controle conectado'));
+ addEventListener('gamepaddisconnected',()=>{for(const k in GP.dir)if(GP.dir[k]){KEY[k]=0;GP.dir[k]=0}for(const k in GP.btn)if(GP.btn[k]){KEY[k]=0;GP.btn[k]=0}toastGp('Controle desconectado')});
+ function hat(v){if(v==null||v<-1.05||v>1.05)return null;const t=Math.round((v+1)*3.5);if(t>7)return null;return{up:t===0||t===1||t===7,right:t>=1&&t<=3,down:t>=3&&t<=5,left:t>=5&&t<=7}}
+ function poll(){requestAnimationFrame(poll);const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of pads)if(g&&g.connected){gp=g;break}if(!gp)return;
+  const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5)),ax=i=>gp.axes[i]||0,std=gp.mapping==='standard';
+  // direções: setas (botões 12-15), alavanca esquerda, eixos 4/5 e chapéu (eixo 9) dos controles genéricos
+  let d={up:b(12)||ax(1)<-.5,down:b(13)||ax(1)>.5,left:b(14)||ax(0)<-.5,right:b(15)||ax(0)>.5};
+  if(!std){if(gp.axes.length>5){if(ax(5)<-.5)d.up=1;if(ax(5)>.5)d.down=1;if(ax(4)<-.5)d.left=1;if(ax(4)>.5)d.right=1}
+   const h=gp.axes.length>9?hat(gp.axes[9]):null;if(h)for(const k in h)if(h[k])d[k]=1}
+  // botões: controle genérico 1(cima)=soco forte, 2(direita)=chute forte, 3(baixo)=chute fraco, 4(esquerda)=soco fraco
+  const bt=std?{lk:b(0),hk:b(1),lp:b(2),hp:b(3)}:{hp:b(0),hk:b(1),lk:b(2),lp:b(3)};
+  const start=b(9),sel=b(8);
+  const menu=G.mode!=='fight'||G.paused;
+  if(menu){const now={l:d.left,r:d.right,u:d.up,dn:d.down,ok:bt.lk||bt.lp||bt.hp||start,back:bt.hk||sel};
+   const edge=k=>now[k]&&!GP.nav[k];
+   if(!$('ask').hidden){if(edge('ok'))key('Enter');if(edge('back'))key('Escape')}
+   else if(!$('sel').hidden&&(edge('l')||edge('r'))){key(edge('l')?'ArrowLeft':'ArrowRight')}
+   else{if(edge('l')||edge('u'))moveFocus(-1);if(edge('r')||edge('dn'))moveFocus(1)}
+   if($('ask').hidden){if(edge('ok')){const a=document.activeElement;if(a&&a!==document.body&&vis(a))a.click();else if(G.paused&&start)togglePause();else moveFocus(0)}
+    if(edge('back')&&G.paused)togglePause()}
+   GP.nav=now}
+  else{GP.nav={ok:1,back:1};if(start&&!GP.prev.start)togglePause()}
+  GP.prev.start=start;
+  if(!menu||G.paused){for(const k in d){const v=d[k]&&!G.paused?1:0;if(v!==GP.dir[k]){if(v&&!KEY[k])PRESS[k]=1;KEY[k]=v;GP.dir[k]=v}}
+   for(const k in bt){const v=bt[k]&&!G.paused?1:0;if(v!==GP.btn[k]){if(v&&!KEY[k])PRESS[k]=1;KEY[k]=v;GP.btn[k]=v}}}
+  if(typeof NET!=='undefined'&&NET.role==='guest'&&typeof netSendIn==='function'&&(GP.lastSig!==(GP.lastSig=JSON.stringify([GP.dir,GP.btn]))))netSendIn()}
+ requestAnimationFrame(poll);window.__ubf={G,KEY}}
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 if(TOUCH){$('keys').textContent='Alavanca: lados anda, cima pula, baixo agacha, puxar pra trás defende. 3 golpes seguidos derrubam. Perto do rival: alavanca pra frente + SOCO FORTE agarra e joga longe. Poder: ↓ ↘ → + soco. Chute especial: ↓ ↙ ← + chute. Especial (barra cheia): ↓ ↘ → ↓ ↘ → + soco forte.'}
 // alavanca: o dedo pode começar em qualquer lugar da metade esquerda; ela acompanha o dedo
