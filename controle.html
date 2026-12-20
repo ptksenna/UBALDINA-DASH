@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste do controle · Rua Ubaldina</title>
+<style>
+body{margin:0;background:#0b0b0b;color:#eee;font:16px system-ui,sans-serif;padding:20px}
+h1{color:#39ff14;font-size:22px;margin:0 0 6px}
+#st{font-size:20px;margin:14px 0;padding:12px;border:1px solid #333;border-radius:10px}
+.ok{color:#39ff14}.no{color:#ff5a5a}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.b{min-width:52px;padding:10px 6px;text-align:center;border:1px solid #444;border-radius:8px;background:#1a1a1a}
+.b.on{background:#39ff14;color:#000;font-weight:700}
+.ax{width:150px;padding:8px;border:1px solid #444;border-radius:8px;background:#1a1a1a;font-variant-numeric:tabular-nums}
+.ax.on{border-color:#39ff14;color:#39ff14}
+small{color:#999}
+</style></head><body>
+<h1>Teste do controle</h1>
+<small>Com o controle ligado no USB, aperta qualquer botão dele.</small>
+<div id="st" class="no">Nenhum controle encontrado ainda. Aperta um botão do controle.</div>
+<div><b>Botões</b> <small>(acende quando aperta)</small></div><div class="row" id="bt"></div>
+<div><b>Eixos</b> <small>(setas e alavancas)</small></div><div class="row" id="ax"></div>
+<script>
+const st=document.getElementById('st'),bt=document.getElementById('bt'),ax=document.getElementById('ax');
+function loop(){requestAnimationFrame(loop);const ps=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];
+ if(!ps.length){st.className='no';st.textContent='Nenhum controle encontrado ainda. Aperta um botão do controle.';bt.innerHTML='';ax.innerHTML='';return}
+ const g=ps[0];st.className='ok';st.textContent='✔ Controle reconhecido: '+g.id+(ps.length>1?' (+'+(ps.length-1)+' outro)':'')+' · modo: '+(g.mapping||'genérico');
+ if(bt.children.length!==g.buttons.length){bt.innerHTML=g.buttons.map((_,i)=>'<div class="b">'+i+'</div>').join('')}
+ if(ax.children.length!==g.axes.length){ax.innerHTML=g.axes.map(()=>'<div class="ax"></div>').join('')}
+ g.buttons.forEach((b,i)=>bt.children[i].classList.toggle('on',b.pressed||b.value>.5));
+ g.axes.forEach((v,i)=>{const e=ax.children[i];e.textContent='eixo '+i+': '+v.toFixed(2);e.classList.toggle('on',Math.abs(v)>.5&&Math.abs(v)<1.05)})}
+loop();
+</script></body></html>
