@@ -495,7 +495,7 @@ let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;try{step(dt);draw()}catch(e){console.error(e)}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.__G={get S(){return S},K,P1,startOr,startMission,get state(){return state},get camX(){return camX},set camX(v){camX=v},spawn};
-</script><script>/* editor de HUD deste modo */(function(){var $=function(i){return document.getElementById(i)};var wasTouch=false;
+</script><script>window.GPHOOK={playing:()=>state==='play',dirs:'arrows',keys:{b3:'KeyK',b4:'KeyJ',b2:'KeyL',b1:'KeyZ',R:'KeyX',start:'Enter'}};</script><script src="../gamepad.js?v=1"></script><script>/* editor de HUD deste modo */(function(){var $=function(i){return document.getElementById(i)};var wasTouch=false;
 window.__HUDCFG={key:'slug-hud',ids:['dpad','bBomb','bJump','bFire','home','hudb','musb'],
  open:function(){wasTouch=document.body.classList.contains('touch');document.body.classList.add('touch')},
  close:function(){if(!wasTouch)document.body.classList.remove('touch')}};

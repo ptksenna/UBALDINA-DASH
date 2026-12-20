@@ -1549,7 +1549,7 @@ function updatePk(dt,t){PKV.forEach((p,i)=>{if(!p.on)return;p.g.rotation.y+=dt*1
 function checkPickups(){if(BR)return brCheckPickups();const t=now();PKV.forEach((p,i)=>{if(!p.on||t<p.req)return;const P=PICKS[i];if(Math.abs(ME.x-P.x)<1.1&&Math.abs(ME.z-P.z)<1.1&&Math.abs(ME.y-P.y)<1.3&&(P.w===3?ME.hp<HPMAX:ME.ammo[P.w]<WP[P.w].max)){p.req=t+700;up({t:'pick',i})}})}
 
 /* ================= controles ================= */
-const K={};let mouseFire=false,mouseAds=false,locked=false;
+const K={};let mouseFire=false,mouseAds=false,locked=false;const GPF={fire:false,ads:false};
 const T={mx:0,mz:0,fire:false,jump:false};
 addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='SELECT')return;K[e.code]=true;if(!G||!G.run)return;
   if(['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
@@ -1563,7 +1563,7 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseFire=false;if(e.button===2)m
 addEventListener('contextmenu',e=>{if(G&&G.run)e.preventDefault()});
 addEventListener('mousemove',e=>{if(!locked||!ME.alive)return;const s=0.0022*CFG.sens*(ME.ads?0.6:1);ME.yaw-=e.movementX*s;ME.pitch=clamp(ME.pitch-e.movementY*s,-1.45,1.45)});
 addEventListener('wheel',e=>{if(locked&&G&&G.run)cycleWp(e.deltaY>0?1:-1)},{passive:true});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(locked)hidePause();else if(G&&G.run&&!TOUCH)showPause(false)});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(locked)hidePause();else if(G&&G.run&&!TOUCH&&!(window.GPAD&&GPAD.active))showPause(false)});
 function lockReq(){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 const roles=new Map();
 function btn(k,t,down){const el=document.querySelector('[data-b="'+k+'"]');
@@ -1613,13 +1613,13 @@ function updateMe(dt){
   if(BR&&ME.healEnd&&now()>=ME.healEnd){ME.healEnd=0;up({t:'heal'})}
   const wantCr=TOUCH?ME.crT:!!(K.KeyC||K.ControlLeft);
   if(wantCr&&!ME.cr)ME.cr=true;else if(!wantCr&&ME.cr&&!blocked(ME.x,ME.y,ME.z,HT_S,0.05))ME.cr=false;
-  ME.ads=TOUCH?ME.adsT:mouseAds;
+  ME.ads=(TOUCH?ME.adsT:mouseAds)||GPF.ads;
   const sp=ME.cr?CR_SPD:(ME.ads?RUN*0.62:RUN);
   const tvx=(fx*iz+rx*ix)*sp,tvz=(fz*iz+rz*ix)*sp;const k=1-Math.exp(-(ME.og?14:3)*dt);ME.vx+=(tvx-ME.vx)*k;ME.vz+=(tvz-ME.vz)*k;
   const jump=(K.Space||T.jump)&&!ME.cr;T.jump=false;
   moveBody(ME,ME.vx,ME.vz,dt,jump);
   ME.cool-=dt;ME.bloom=Math.max(0,ME.bloom-dt*0.06);
-  const W=WP[ME.wp];const trig=TOUCH?T.fire:(mouseFire&&locked);
+  const W=WP[ME.wp];const trig=(TOUCH?T.fire:(mouseFire&&locked))||GPF.fire;
   aimAssist(dt,trig);
   if(BR&&ME.wp<0){if(trig){if(!ME.latch&&ME.cool<=0){punch();ME.latch=true}}else ME.latch=false}
   else if(trig){ME.healEnd=0;if(W.auto||!ME.latch){if(ME.cool<=0){if(ME.ammo[ME.wp]>0){shoot();ME.latch=true}else{ME.cool=0.3;ME.latch=true;sfxEmpty();msg(BR?'SEM MUNIÇÃO':'SEM MUNIÇÃO · PEGUE CARTUCHOS');cycleWp()}}}}else ME.latch=false;
@@ -1747,7 +1747,7 @@ function showScreen(id){for(const s of SCREENS)$(s).hidden=s!==id}
 function nst(s){$('nst').textContent=s||''}
 function showPause(first){if(!G||!G.run)return;G.paused=true;$('ptl').textContent=first?'Pronto?':'Pausado';$('pmsg').textContent=first?(BR?'Todo mundo começa no avião. Quando ele passar por cima da rua, aperte espaço pra pular e guie a queda com W A S D. Você cai sem nada: ache arma, munição, capacete, colete e kit médico (H). Fique dentro da zona.':'Você é do time '+TEAMS[ME.team].n.toLowerCase()+' e sai da esquina da '+TEAMS[ME.team].corner+'.'):(NET.on?'A partida continua rolando pros outros.':'');$('pgo').textContent=first?'jogar':'continuar';showScreen('scr-pause')}
 function hidePause(){if(G)G.paused=false;if(!$('scr-pause').hidden)showScreen(null)}
-$('pgo').onclick=()=>{ac();if(TOUCH){hidePause();fs()}else lockReq()};
+$('pgo').onclick=()=>{ac();if(TOUCH){hidePause();fs()}else if(window.GPAD&&GPAD.active)hidePause();else lockReq()};
 $('pquit').onclick=()=>quitToMenu();
 $('equit').onclick=()=>quitToMenu();
 $('eagain').onclick=()=>{if(!TOUCH)lockReq();hostStart()};
@@ -1866,6 +1866,7 @@ requestAnimationFrame(frame);
   close(){if(!HB)return;for(const id in HB.h)$(id).hidden=HB.h[id];showScreen(HB.scr);HB=null}};
  $('bHud').onclick=()=>window.hudEdit&&hudEdit();$('pHud').onclick=()=>window.hudEdit&&hudEdit();}
 window.__UG={TRN,trainAt,PICKS,get NET(){return NET},dmg:(id,d)=>damage(E.get(id),d,null,false,4),BR,BIT,LOOT,ALLEYS,zoneAt,planeAt,brJump:()=>brJump(),useMed:()=>useMed(),punch:()=>punch(),ME,get E(){return E},get HG(){return HG},get G(){return G},RE,PL,NODES,PICKS,solids,TK,hostEnd:()=>hostEnd(),sim:n=>{for(let i=0;i<n;i++){hostTick(0.05);stepPrj(0.05)}},shoot:()=>shoot(),killFx:(n,h)=>killFx(n,h),swapTo:i=>swapTo(i),moveMe:(dx,dz,jump,n)=>{for(let i=0;i<n;i++)moveBody(ME,dx,dz,0.05,jump)}};
+window.GPHOOK={playing:()=>!!(G&&G.run&&!G.paused),dirs:'wasd',keys:{b3:'Space',b1:'KeyQ',b2:'KeyG',b4:'ControlLeft',select:'Tab'},start:()=>showPause(false),fire:v=>{GPF.fire=v},ads:v=>{GPF.ads=v},look:(x,y,dt)=>{if(!ME.alive)return;const k=(CFG.sens||1)*(ME.ads?.6:1);ME.yaw-=x*dt*2.6*k;ME.pitch=clamp(ME.pitch-y*dt*1.8*k,-1.45,1.45)}};
 })();
 </script>
 <script>/* iPhone: reajusta a tela quando a barra do Safari aparece/some ou o celular gira */(function(){var f=function(){try{window.scrollTo(0,0)}catch(e){}window.dispatchEvent(new Event('resize'))};var t;if(window.visualViewport)visualViewport.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(f,120)});addEventListener('orientationchange',function(){setTimeout(f,350)})})();</script><script>/* editor de HUD: arraste cada botão pra onde quiser, mude o tamanho e salve */(function(){
@@ -1887,5 +1888,5 @@ window.hudEdit=function(){if(on)return;on=true;bak=JSON.stringify(S);document.bo
 window.hudEditing=function(){return on};
 function close(save){if(!on)return;if(save){try{localStorage.setItem(C.key,JSON.stringify(S))}catch(e){}}else{S=JSON.parse(bak)||{};all()}on=false;drag=null;if(sel&&$(sel))$(sel).classList.remove('hsel');document.body.classList.remove('hed-on');bar.hidden=true;if(C.close)C.close()}
 $('hedT').onclick=function(){bar.classList.toggle('down')};$('hedOk').onclick=function(){close(true)};$('hedNo').onclick=function(){close(false)};$('hedRe').onclick=function(){S={};all();if(sel)pick(sel)};
-})();</script><script src="conta.js?v=1"></script></body>
+})();</script><script src="gamepad.js?v=1"></script><script src="conta.js?v=1"></script></body>
 </html>
